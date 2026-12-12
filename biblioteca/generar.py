@@ -2,7 +2,7 @@
 
     python3 biblioteca/generar.py
 """
-import html, json, os, sys
+import base64, glob, html, json, os, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
@@ -34,7 +34,34 @@ def markdown():
     open(os.path.join(RAIZ, "docs", "biblioteca-de-recursos.md"), "w").write("\n".join(out))
 
 
-def html_page():
+SONIDOS = os.path.join(AQUI, "sonidos")
+
+
+def _audios(c, privada):
+    """Botones para escuchar un sonido de la paleta (códigos SND-CCxx)."""
+    if not c.startswith("SND-CC"):
+        return ""
+    num = c[-2:]
+    fuentes = []
+    if privada:
+        cap = glob.glob(os.path.join(privada, num + "-*"))
+        if cap:
+            fuentes.append(("CapCut", cap[0]))
+    libre = glob.glob(os.path.join(SONIDOS, "libres", num + "-*.mp3"))
+    if libre:
+        fuentes.append(("Libre", libre[0]))
+    out = []
+    for etiqueta, f in fuentes:
+        if privada:
+            mime = "audio/mpeg" if f.endswith(".mp3") else "audio/wav"
+            src = f"data:{mime};base64," + base64.b64encode(open(f, "rb").read()).decode()
+        else:
+            src = os.path.relpath(f, AQUI)
+        out.append(f'<button type="button" class="play" data-src="{src}" aria-label="Escuchar versión {etiqueta}">▶ {etiqueta}</button>')
+    return f'<div class="plays">{"".join(out)}</div>' if out else ""
+
+
+def html_page(privada=None):
     secciones = []
     nav = []
     for s in SECCIONES:
@@ -46,12 +73,14 @@ def html_page():
         for g, items in s["grupos"]:
             cards = []
             for c, n, d, _ in items:
+                au = _audios(c, privada)
                 cards.append(
+                    (f'<div class="item-wrap">' if au else "") +
                     f'<button type="button" class="item" data-codigo="{html.escape(c)}" data-nombre="{html.escape(n)}" '
                     f'data-seccion="{html.escape(s["titulo"])}" data-unico="{0 if s["multiple"] else 1}" aria-pressed="false">'
                     f'<span class="n">{html.escape(n)}</span>'
                     + (f'<span class="d">{html.escape(d)}</span>' if d else "")
-                    + f'<span class="c">{html.escape(c)}</span></button>')
+                    + f'<span class="c">{html.escape(c)}</span></button>' + (au + "</div>" if au else ""))
             grupos.append((f'<h3>{html.escape(g)}</h3>' if g else "") + f'<div class="grid{" grid-ico" if s["clave"] == "iconos" else ""}">{"".join(cards)}</div>')
         secciones.append(
             f'<section id="{s["clave"]}" data-modo="{modo}"><div class="sec-head"><h2>{html.escape(s["titulo"])}</h2>'
@@ -103,6 +132,10 @@ h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--palo
 .grid-ico{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .item{position:relative;text-align:left;font:inherit;color:inherit;background:var(--blanco);border:1.5px solid var(--linea);border-radius:18px;padding:14px 16px 12px;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color .15s,background .15s,transform .1s}
 .item:hover{border-color:var(--rosa)}
+.item-wrap{position:relative;display:flex}.item-wrap .item{flex:1;padding-bottom:50px}
+.plays{position:absolute;left:16px;bottom:12px;display:flex;gap:8px}
+.play{font:inherit;font-size:12.5px;font-weight:600;border:0;border-radius:999px;padding:6px 12px;background:var(--carbon,#2f2a2b);color:#fff;cursor:pointer}
+.play:nth-child(2){background:var(--palo,#a9666b)}.play.sonando{background:var(--rosa,#d6a5a7);color:#2f2a2b}
 .item:active{transform:scale(.99)}
 .item .n{font-weight:600;font-size:15px;padding-right:26px}
 .item .d{font-size:13.5px;color:#5e5354}
@@ -247,6 +280,13 @@ footer{padding:40px 0 20px;font-size:13px;color:#6b5f60}
   });
   document.getElementById('limpiar').addEventListener('click',function(){items.forEach(function(b){b.setAttribute('aria-pressed','false')});document.getElementById('notas').value='';document.getElementById('aviso').textContent='';actualizar()});
   aplicarModo();
+  var audio=new Audio(),actual=null;
+  [].forEach.call(document.querySelectorAll('.play'),function(b){b.addEventListener('click',function(e){
+    e.stopPropagation();if(actual)actual.classList.remove('sonando');
+    if(actual===b&&!audio.paused){audio.pause();actual=null;return}
+    audio.src=b.dataset.src;audio.currentTime=0;audio.play();b.classList.add('sonando');actual=b;
+  })});
+  audio.addEventListener('ended',function(){if(actual)actual.classList.remove('sonando');actual=null});
 })();
 </script>
 </body>
@@ -254,7 +294,13 @@ footer{padding:40px 0 20px;font-size:13px;color:#6b5f60}
 """
 
 if __name__ == "__main__":
-    markdown()
-    out = os.path.join(AQUI, "biblioteca-de-recursos.html")
-    open(out, "w").write(html_page())
-    print("ok:", out)
+    # python3 biblioteca/generar.py                       -> versión pública (sonidos libres)
+    # python3 biblioteca/generar.py --privada CARPETA SAL -> versión personal con tus audios de CapCut adentro (no publicar)
+    if len(sys.argv) == 4 and sys.argv[1] == "--privada":
+        open(sys.argv[3], "w").write(html_page(sys.argv[2]))
+        print("ok:", sys.argv[3])
+    else:
+        markdown()
+        out = os.path.join(AQUI, "biblioteca-de-recursos.html")
+        open(out, "w").write(html_page())
+        print("ok:", out)
