@@ -52,9 +52,11 @@ def cortes_de_camara(src, umbral=0.25):
 
 
 class Reel:
-    def __init__(self, src, marca, carpeta=None, fin=None, cortes=None, sonidos="auto"):
-        """sonidos: "auto" (realistas con earshot si está instalado, si no sintetizados) o "sintetizados"."""
+    def __init__(self, src, marca, carpeta=None, fin=None, cortes=None, sonidos="auto", paleta=None):
+        """sonidos: "auto" (realistas con earshot si está instalado, si no sintetizados) o "sintetizados".
+        paleta: carpeta con tus propios sonidos (ej. los de CapCut), que se usan antes que los libres."""
         self.src = src
+        self.paleta = paleta
         self.sonidos_modo = sonidos
         self.m = json.load(open(marca)) if isinstance(marca, str) else marca
         self.c = {k: v.lstrip("#") for k, v in self.m["colores"].items()}
@@ -301,6 +303,59 @@ class Reel:
                 pop = r"\fscx86\fscy86\t(0,110,\fscx100\fscy100)" if k == 0 else ""
                 self.ev.append(f"Dialogue: 3,{_ts(self.R(st))},{_ts(self.R(en))},Cap,,0,0,0,,{{\\blur12\\an5\\pos({W//2},{y}){pop}}}" + " ".join(partes))
 
+
+    # Palabras que no se eligen solas como palabra clave.
+    _VACIAS = set("""a al algo ante aunque bien cada como con cual cuando de del desde donde el ella ellas ellos en entre era eres es esa ese eso esta este esto estoy hay hace hacer la las le les lo los mas más me mi mis mucho muy nada ni no nos o para pero poco por porque que qué se sea ser si sí sin sobre son su sus también tan te tener tengo tiene todo todos tu tus un una uno unos vos y ya yo""".split())
+
+    def subtitulos_mixtos(self, palabras_json, corregir=None, clave=(), mantener=(), y=None, tam=None,
+                          sonido="paleta:click", volumen=0.5, auto=True, color_clave=None):
+        """Subtítulos con dos tipografías: las palabras de apoyo chicas en la sans y la palabra clave grande
+        en la tipografía de acento (itálica), debajo. Cada palabra aparece cuando se dice, con un clic suave.
+        clave = palabras que van grandes; con auto=True también se eligen solas (palabras largas con peso).
+        sonido = None para no sumar el clic; o cualquier tipo de r.sonido (por ejemplo "paleta:pop")."""
+        cfg = self.m.get("subtitulos", {})
+        y = y or cfg.get("y", 1250); tam = tam or int(cfg.get("tamano", 110) * 0.7)
+        tg = int(tam * 2.3)
+        words = json.load(open(palabras_json))
+        for i, v in (corregir or {}).items():
+            words[int(i)]["text"] = v
+        mantener = set(mantener); cl = {c.lower() for c in clave}
+        for w in words:
+            raw = w["text"]; w["p"] = bool(re.search(r"[.,?!]$", raw))
+            t = re.sub(r"[¿?¡!.,]", "", raw); w["t"] = t if t in mantener else t.lower()
+        words = [w for w in words if w["t"]]
+        es_clave = lambda w: w["t"].lower() in cl or (auto and len(w["t"]) >= 7 and w["t"].lower() not in self._VACIAS)
+        grupos, cur = [], []
+        for w in words:
+            if cur and (len(cur) >= 4 or w["start"] - cur[-1]["end"] > 0.35 or cur[-1]["p"] or es_clave(cur[-1])):
+                grupos.append(cur); cur = []
+            cur.append(w)
+        if cur: grupos.append(cur)
+        fs, fe = self.fuente("sans", 700), self.fuente("acento", 500, True)
+        cc = _col(self.c[color_clave] if color_clave else self.c.get("blanco", "ffffff"))
+        oculto = lambda x: any(a - 1e-6 <= x < b for a, b in self.ocultos)
+        for gi, g in enumerate(grupos):
+            nxt = grupos[gi + 1][0]["start"] if gi + 1 < len(grupos) else self.fin
+            fin_g = min(nxt, g[-1]["end"] + 0.45)
+            grande = es_clave(g[-1]) and self.ancho(g[-1]["t"], fe, tg) <= 940
+            for k, w in enumerate(g):
+                st, en = w["start"], (g[k + 1]["start"] if k + 1 < len(g) else fin_g)
+                if oculto(st): continue
+                for a, b in self.ocultos:
+                    if st < a < en: en = a
+                if en - st < 0.02: continue
+                chicas = [x["t"] for x in g[:k + 1] if not (grande and x is g[-1])]
+                lin = []
+                if chicas:
+                    lin.append(rf"{{\fn{fs}\fs{tam}\c&HFFFFFF&}}" + " ".join(chicas))
+                if grande and k == len(g) - 1:
+                    lin.append(rf"{{\fn{fe}\fs{tg}\c{cc}\fscx70\fscy70\t(0,140,\fscx100\fscy100)}}" + g[-1]["t"])
+                # con palabra clave, el bloque crece hacia arriba para que la grande quede en la línea de los subtítulos
+                yy = y - (int(tg * 0.45) if grande else 0)
+                self.ev.append(f"Dialogue: 3,{_ts(self.R(st))},{_ts(self.R(en))},Cap,,0,0,0,,{{\\blur10\\an5\\pos({W//2},{yy})}}" + r"\N".join(lin))
+                if sonido:
+                    self.sonido(st, sonido, volumen)
+
     # ------------------------------------------------------------------ sonidos
     def sonido(self, t, tipo, volumen=1.0):
         """tipo: pop · swish · ding · tecla · enviar, o (con earshot instalado) una descripción en inglés,
@@ -310,6 +365,29 @@ class Reel:
     EARSHOT = {"pop": "a soft pop for a card appearing", "swish": "a soft whoosh transition",
                "ding": "a soft success chime", "tecla": "a single keyboard key press",
                "enviar": "a message sent swoosh"}
+
+    PALETA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "biblioteca", "sonidos", "libres")
+
+    def _archivo(self, tipo, SR):
+        """Sonido de la paleta ("paleta:click", "paleta:pop", "paleta:woosh"...) o un archivo de audio propio.
+        Con paleta=CARPETA en Reel(...) se usa esa carpeta primero (por ejemplo, tus sonidos de CapCut)."""
+        import glob
+        if tipo.startswith("paleta:"):
+            nombre = tipo.split(":", 1)[1]; f = None
+            for d in [getattr(self, "paleta", None), self.PALETA]:
+                if d:
+                    hits = sorted(glob.glob(os.path.join(d, f"*-{nombre}.*")) + glob.glob(os.path.join(d, f"{nombre}.*")))
+                    if hits: f = hits[0]; break
+        else:
+            f = tipo if os.path.exists(tipo) else None
+        if not f:
+            return None
+        out = os.path.join(self.dir, "sfx_" + re.sub(r"\W", "_", os.path.basename(f)) + ".wav")
+        if not os.path.exists(out):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-ac", "1", "-ar", str(SR), "-sample_fmt", "s16", out], check=True)
+        w = wave.open(out)
+        x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+        return 0.6 * x / max(1e-6, np.abs(x).max())
 
     def _earshot(self, tipo, SR):
         """Sonido realista con earshot (setup.sh --todo). Devuelve None si no está instalado o falla."""
@@ -347,8 +425,12 @@ class Reel:
         S["tecla"] = 0.5 * x / np.abs(x).max()
         tt = t(0.18); f = 700 + 900 * (tt / 0.18); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.06); x[:96] *= np.linspace(0, 1, 96)
         S["enviar"] = 0.45 * x / np.abs(x).max()
+        for tipo in {x[1] for x in self.sonidos}:
+            arch = self._archivo(tipo, SR)
+            if arch is not None:
+                S[tipo] = arch
         if self.sonidos_modo != "sintetizados":
-            for tipo in {x[1] for x in self.sonidos}:
+            for tipo in {x[1] for x in self.sonidos} - set(k for k in S if k.startswith("paleta:") or os.path.exists(k)):
                 real = self._earshot(tipo, SR)
                 if real is not None:
                     S[tipo] = real
