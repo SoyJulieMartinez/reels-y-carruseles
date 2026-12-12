@@ -66,7 +66,7 @@ class Reel:
         for a, b in self.cortes:
             keep.append((t, a)); t = b
         keep.append((t, self.fin))
-        self.keep = keep
+        self.keep = [(a, b) for a, b in keep if b - a > 0.01]
         self.ev, self.ocultos, self.placas, self.desenfoques, self.capas, self.sonidos, self.marcas = [], [], [], [], [], [], []
         t = self.m["tipografias"]
         self.familia = {"sans": t["sans"], "acento": t["acento"]}
