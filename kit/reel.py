@@ -70,6 +70,7 @@ class Reel:
         keep.append((t, self.fin))
         self.keep = [(a, b) for a, b in keep if b - a > 0.01]
         self.ev, self.ocultos, self.placas, self.desenfoques, self.capas, self.sonidos, self.marcas = [], [], [], [], [], [], []
+        self.transiciones = []
         t = self.m["tipografias"]
         self.familia = {"sans": t["sans"], "acento": t["acento"]}
         for rol, fam in self.familia.items():
@@ -356,6 +357,17 @@ class Reel:
                 if sonido:
                     self.sonido(st, sonido, volumen)
 
+    # ------------------------------------------------------------------ transiciones
+    def transicion(self, t, tipo="quemado", dur=None, sonido=None):
+        """Transición de video centrada en t (tiempo original, idealmente un corte):
+        quemado · flash · zoom · desenfoque · barrido · glitch. sonido = opcional, por ejemplo "paleta:woosh"."""
+        from .transiciones import TIPOS
+        if tipo not in TIPOS:
+            raise ValueError(f"transición desconocida: {tipo} (opciones: {', '.join(TIPOS)})")
+        self.transiciones.append((t, tipo, dur))
+        if sonido:
+            self.sonido(t - 0.15, sonido)
+
     # ------------------------------------------------------------------ sonidos
     def sonido(self, t, tipo, volumen=1.0):
         """tipo: pop · swish · ding · tecla · enviar, o (con earshot instalado) una descripción en inglés,
@@ -522,6 +534,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             ta = self.R(a)
             fc.append(f"[{idx}:v]format=rgba,fade=t=in:st={ta:.3f}:d=0.18:alpha=1[k{i}]")
             fc.append(f"[{last}][k{i}]overlay=x={cx - w_//2}:y='{cy - h_//2}+70*max(0\\,1-(t-{ta:.3f})/0.22)':enable='between(t,{ta:.3f},{self.R(b):.3f})'[o{i}]"); last = f"o{i}"
+        if self.transiciones:
+            from .transiciones import filtros
+            tf, ti, last = filtros(self.transiciones, last, ins.count("-i"), W, H, self.R)
+            fc += tf; ins += ti
         fc.append(f"[{last}]ass={ass}:fontsdir={fuentes.CACHE},format=yuv420p[vo]")
         if self.sonidos:
             fc.append(f"[0:a]{voz}[v];[1:a]volume=1[s];[v][s]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[ao]")

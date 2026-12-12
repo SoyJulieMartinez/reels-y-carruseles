@@ -38,22 +38,26 @@ SONIDOS = os.path.join(AQUI, "sonidos")
 
 
 def _audios(c, privada):
-    """Botones para escuchar un sonido de la paleta (códigos SND-CCxx)."""
+    """Botones para escuchar un sonido (SND-<nombre>) o ver una transición (TR-<nombre>)."""
+    if c.startswith("TR-"):
+        f = os.path.join(AQUI, "transiciones", c[3:] + ".mp4")
+        if not os.path.exists(f):
+            return ""
+        src = ("data:video/mp4;base64," + base64.b64encode(open(f, "rb").read()).decode()) if privada else os.path.relpath(f, AQUI)
+        return f'<div class="plays"><button type="button" class="play ver" data-video="{src}">▶ Ver</button></div>'
     if not c.startswith("SND-"):
         return ""
+    slug = c[4:]
     fuentes = []
-    if not c.startswith("SND-CC"):
-        f = os.path.join(SONIDOS, "otros", c + ".mp3")
-        if os.path.exists(f):
-            fuentes.append(("Escuchar", f))
-    num = c[-2:] if c.startswith("SND-CC") else "__"
     if privada:
-        cap = glob.glob(os.path.join(privada, num + "-*"))
+        cap = glob.glob(os.path.join(privada, "*-" + slug + ".wav"))
         if cap:
             fuentes.append(("CapCut", cap[0]))
-    libre = glob.glob(os.path.join(SONIDOS, "libres", num + "-*.mp3"))
-    if libre:
-        fuentes.append(("Libre", libre[0]))
+    libre = os.path.join(SONIDOS, "libres", slug + ".mp3")
+    if os.path.exists(libre):
+        fuentes.append(("Libre" if fuentes or not privada and False else "Escuchar", libre))
+    if len(fuentes) == 2:
+        fuentes[1] = ("Libre", fuentes[1][1])
     out = []
     for etiqueta, f in fuentes:
         if privada:
@@ -61,7 +65,7 @@ def _audios(c, privada):
             src = f"data:{mime};base64," + base64.b64encode(open(f, "rb").read()).decode()
         else:
             src = os.path.relpath(f, AQUI)
-        out.append(f'<button type="button" class="play" data-src="{src}" aria-label="{etiqueta if etiqueta == 'Escuchar' else 'Escuchar versión ' + etiqueta}">▶ {etiqueta}</button>')
+        out.append(f'<button type="button" class="play" data-src="{src}" aria-label="Escuchar {etiqueta}">▶ {etiqueta}</button>')
     return f'<div class="plays">{"".join(out)}</div>' if out else ""
 
 
@@ -139,7 +143,8 @@ h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--palo
 .item-wrap{position:relative;display:flex}.item-wrap .item{flex:1;padding-bottom:50px}
 .plays{position:absolute;left:16px;bottom:12px;display:flex;gap:8px}
 .play{font:inherit;font-size:12.5px;font-weight:600;border:0;border-radius:999px;padding:6px 12px;background:var(--carbon,#2f2a2b);color:#fff;cursor:pointer}
-.play:nth-child(2){background:var(--palo,#a9666b)}.play.sonando{background:var(--rosa,#d6a5a7);color:#2f2a2b}
+.play:nth-child(2){background:var(--palo,#a9666b)}
+#visor{position:fixed;inset:0;background:rgba(20,16,17,.86);display:none;align-items:center;justify-content:center;z-index:99}#visor.abierto{display:flex}#visor video{max-height:86vh;max-width:92vw;border-radius:18px}#visor button{position:absolute;top:18px;right:18px;font-size:22px;background:#fff;border:0;border-radius:50%;width:44px;height:44px;cursor:pointer}.play.sonando{background:var(--rosa,#d6a5a7);color:#2f2a2b}
 .item:active{transform:scale(.99)}
 .item .n{font-weight:600;font-size:15px;padding-right:26px}
 .item .d{font-size:13.5px;color:#5e5354}
@@ -284,13 +289,19 @@ footer{padding:40px 0 20px;font-size:13px;color:#6b5f60}
   });
   document.getElementById('limpiar').addEventListener('click',function(){items.forEach(function(b){b.setAttribute('aria-pressed','false')});document.getElementById('notas').value='';document.getElementById('aviso').textContent='';actualizar()});
   aplicarModo();
-  var audio=new Audio(),actual=null;
-  [].forEach.call(document.querySelectorAll('.play'),function(b){b.addEventListener('click',function(e){
+  var audio=document.createElement('audio');audio.preload='auto';audio.setAttribute('playsinline','');document.body.appendChild(audio);var actual=null,urls={};
+  function aBlob(src){if(src.indexOf('data:')!==0)return src;if(urls[src])return urls[src];var i=src.indexOf(','),mime=src.slice(5,src.indexOf(';')),bin=atob(src.slice(i+1)),u8=new Uint8Array(bin.length);for(var k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);return urls[src]=URL.createObjectURL(new Blob([u8],{type:mime}))}
+  function aviso(b,t){var o=b.textContent;b.textContent=t;setTimeout(function(){b.textContent=o},2200)}
+  [].forEach.call(document.querySelectorAll('.play:not(.ver)'),function(b){b.addEventListener('click',function(e){
     e.stopPropagation();if(actual)actual.classList.remove('sonando');
     if(actual===b&&!audio.paused){audio.pause();actual=null;return}
-    audio.src=b.dataset.src;audio.currentTime=0;audio.play();b.classList.add('sonando');actual=b;
+    audio.src=aBlob(b.dataset.src);audio.currentTime=0;b.classList.add('sonando');actual=b;
+    var pr=audio.play();if(pr&&pr.catch)pr.catch(function(){b.classList.remove('sonando');aviso(b,'Subí el volumen')});
   })});
   audio.addEventListener('ended',function(){if(actual)actual.classList.remove('sonando');actual=null});
+  var vis=document.createElement('div');vis.id='visor';vis.innerHTML='<video playsinline muted loop></video><button type="button" aria-label="Cerrar">✕</button>';document.body.appendChild(vis);
+  var vv=vis.querySelector('video');vis.addEventListener('click',function(){vis.classList.remove('abierto');vv.pause()});
+  [].forEach.call(document.querySelectorAll('.play.ver'),function(b){b.addEventListener('click',function(e){e.stopPropagation();vv.src=aBlob(b.dataset.video);vis.classList.add('abierto');vv.play()})});
 })();
 </script>
 </body>
