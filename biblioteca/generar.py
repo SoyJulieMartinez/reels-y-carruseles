@@ -39,10 +39,14 @@ SONIDOS = os.path.join(AQUI, "sonidos")
 
 def _audios(c, privada):
     """Botones para escuchar un sonido de la paleta (códigos SND-CCxx)."""
-    if not c.startswith("SND-CC"):
+    if not c.startswith("SND-"):
         return ""
-    num = c[-2:]
     fuentes = []
+    if not c.startswith("SND-CC"):
+        f = os.path.join(SONIDOS, "otros", c + ".mp3")
+        if os.path.exists(f):
+            fuentes.append(("Escuchar", f))
+    num = c[-2:] if c.startswith("SND-CC") else "__"
     if privada:
         cap = glob.glob(os.path.join(privada, num + "-*"))
         if cap:
@@ -57,7 +61,7 @@ def _audios(c, privada):
             src = f"data:{mime};base64," + base64.b64encode(open(f, "rb").read()).decode()
         else:
             src = os.path.relpath(f, AQUI)
-        out.append(f'<button type="button" class="play" data-src="{src}" aria-label="Escuchar versión {etiqueta}">▶ {etiqueta}</button>')
+        out.append(f'<button type="button" class="play" data-src="{src}" aria-label="{etiqueta if etiqueta == 'Escuchar' else 'Escuchar versión ' + etiqueta}">▶ {etiqueta}</button>')
     return f'<div class="plays">{"".join(out)}</div>' if out else ""
 
 
