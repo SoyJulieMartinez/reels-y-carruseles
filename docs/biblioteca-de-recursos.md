@@ -102,7 +102,7 @@ Siempre grandes y legibles. Elegí el estilo.
 
 | Código | Nombre | Qué es | Cómo se hace |
 |---|---|---|---|
-| `S0` | Dos tipografías + clic (el de todos los reels) | Las palabras aparecen de a una con un clic suave: las de apoyo chicas y la palabra clave grande en cursiva, debajo. El estilo por defecto. | motor: r.subtitulos_mixtos(palabras_json, clave={...}) — sonido='paleta:click' (sonido=None sin clic) |
+| `S6` | Dos tipografías + clic | Las palabras aparecen de a una con un clic suave: las de apoyo chicas y la palabra clave grande en cursiva, debajo. | motor: r.subtitulos_mixtos(palabras_json, clave={...}) — sonido='paleta:click' (sonido=None sin clic) |
 | `S1` | 2 o 3 palabras, la que se dice resaltada | El estilo más usado: bloques cortos y la palabra activa en tu color. | motor: subtitulos (palabras=3, resaltar_activa=true) |
 | `S2` | Palabra por palabra | Una palabra por vez, muy dinámico. | motor: subtitulos (palabras=1) |
 | `S3` | En mayúsculas | Todo en mayúsculas, más contundente. | motor: subtitulos (mayusculas=true) |

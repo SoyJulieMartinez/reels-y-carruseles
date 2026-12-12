@@ -53,8 +53,7 @@ Pasá la ficha a un `marca.json` como `ejemplos/marca-ejemplo.json` (sin ficha: 
 3. Escribir un `editar.py` como `ejemplos/ejemplo_reel.py`:
    - `r.hook(...)` **completo desde el cuadro 0** (es la portada del feed).
    - Títulos, chips, placas, desenfoque + checklist, tarjetas con capturas, barra de comentario con la palabra clave, subtítulos.
-   - Subtítulos por defecto: `r.subtitulos_mixtos` (dos tipografías: apoyo chico + palabra clave grande en cursiva, cada palabra aparece con un clic suave de la paleta). Usar otro estilo solo si la persona lo pide.
-   - Sonidos: los de la paleta (`paleta:woosh`, `paleta:pop`, `paleta:riser`…, ver la sección Sonidos de la biblioteca), bajitos y como máximo uno cada 3–5 s, sin repetir el mismo seguido.
+   - Sonidos, solo si la persona los pide: los de la paleta (`paleta:woosh`, `paleta:pop`, `paleta:riser`…, ver la sección Sonidos de la biblioteca), bajitos y como máximo uno cada 3–5 s, sin repetir el mismo seguido.
 4. `r.probar([...tiempos])` antes de renderizar; mirar la imagen.
 5. `r.render("resultados/reel_v1.mp4")` (nombre nuevo en cada versión).
 6. `python3 -m kit.revisar resultados/reel_v1.mp4 trabajo/<pieza>/revision-v1` y seguir `docs/revision.md`. Recién después se muestra.
