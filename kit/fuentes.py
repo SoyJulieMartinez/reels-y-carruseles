@@ -112,7 +112,7 @@ def ratio(nombre):
 
 
 if __name__ == "__main__":
-    marca = json.load(open(sys.argv[1]))
+    marca = json.load(open(sys.argv[1], encoding="utf-8"))
     for rol in ("sans", "acento"):
         fam = marca["tipografias"][rol]
         print(rol, fam, instalar(fam, marca["tipografias"].get(rol + "_archivos")))

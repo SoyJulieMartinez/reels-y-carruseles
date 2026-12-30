@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- Cada <section> es una placa. Cambiá colores y letras por los del brand kit. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Figtree:wght@400;600&display=block">
+<style>
+:root{--fondo:#f3efe6;--segundo:#c9d8cf;--acento:#2f6b57;--texto:#1f2623;--oscuro:#1f2623;--claro:#ffffff}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1350px;overflow:hidden;font:36px/1.45 Figtree,sans-serif;color:var(--texto)}
+section{display:none;position:relative;width:1080px;height:1350px;padding:90px;overflow:hidden;background:var(--fondo)}
+section.ver{display:flex;flex-direction:column;justify-content:center;gap:40px}
+h1,h2{font-family:Fraunces,serif;font-weight:400;line-height:1.05;text-wrap:balance}
+h1{font-size:112px}h2{font-size:76px}em{color:var(--acento)}
+.b{background:var(--segundo)}.c{background:var(--oscuro);color:var(--claro)}.c em{color:var(--segundo)}
+</style></head><body>
+<section><h1>Tu portada, <em>corta y clara</em></h1></section>
+<section class="b"><h2>Una idea por placa</h2><p>Con una explicación que se lea rápido.</p></section>
+<section class="c"><h2>Una sola <em>acción</em></h2><p>Guardalo para tenerlo a mano.</p></section>
+<script>
+// No borrar: muestra la placa pedida (#1, #2…) y revisa que nada se salga (#revisar)
+const S=[...document.querySelectorAll('section')],ver=n=>S.forEach((s,i)=>s.classList.toggle('ver',i===n));
+if(location.hash==='#revisar')(async()=>{const avisos=[];
+  for(let i=0;i<S.length;i++){ver(i);await document.fonts.ready;const cajas=[];
+    for(const e of S[i].querySelectorAll('*')){const propio=[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim());if(!propio||e.closest('[data-libre]'))continue;
+      const r=document.createRange();r.selectNodeContents(e);const q=r.getBoundingClientRect(),t=e.textContent.trim().slice(0,40);
+      for(const [o,k,u] of cajas)if(!o.contains(e)&&!e.contains(o)&&!(getComputedStyle(e).display==='inline'&&e.parentNode===o.parentNode)&&Math.min(q.right,k.right)-Math.max(q.left,k.left)>8&&Math.min(q.bottom,k.bottom)-Math.max(q.top,k.top)>14)avisos.push(`placa ${i+1}: textos encimados: "${u}" y "${t}"`);cajas.push([e,q,t]);
+      if(q.left<40||q.top<40||q.right>1040||q.bottom>1310)avisos.push(`placa ${i+1}: se acerca o se sale del borde: "${t}"`);
+      if(parseFloat(getComputedStyle(e).fontSize)<30)avisos.push(`placa ${i+1}: letra muy chica: "${t}"`)}
+    for(const m of S[i].querySelectorAll('img'))if(!m.complete||!m.naturalWidth)avisos.push(`placa ${i+1}: no carga la imagen ${m.getAttribute('src')}`)}
+  document.body.innerHTML=`<pre>PLACAS=${S.length}\n${avisos.map(a=>'AVISO '+a).join('\n')}\nFIN</pre>`})();
+else ver((+location.hash.slice(1)||1)-1);
+</script></body></html>

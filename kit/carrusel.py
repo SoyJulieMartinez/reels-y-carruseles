@@ -34,7 +34,7 @@ ROTACION = ["claro", "blanco", "acento_suave", "claro", "medio", "blanco"]
 
 
 def _marca(m):
-    return json.load(open(m)) if isinstance(m, str) else m
+    return json.load(open(m, encoding="utf-8")) if isinstance(m, str) else m
 
 
 def _hex(c):
@@ -240,17 +240,27 @@ def _ajustar_js():
     })"""
 
 
+def _navegador(p):
+    """Usa el Chromium de Playwright y, si no está, el Chrome o Edge de la computadora."""
+    for canal in (None, "chrome", "msedge"):
+        try:
+            return p.chromium.launch(channel=canal) if canal else p.chromium.launch()
+        except Exception as e:
+            error = e
+    raise RuntimeError("Falta un navegador: instalá Google Chrome, o corré: playwright install chromium") from error
+
+
 def render(marca, carrusel, carpeta):
     from playwright.sync_api import sync_playwright
     import img2pdf
     from PIL import Image
-    carrusel = json.load(open(carrusel)) if isinstance(carrusel, str) else carrusel
+    carrusel = json.load(open(carrusel, encoding="utf-8")) if isinstance(carrusel, str) else carrusel
     os.makedirs(carpeta, exist_ok=True)
     doc = html_carrusel(marca, carrusel)
-    open(os.path.join(carpeta, "carrusel.html"), "w").write(doc)
+    open(os.path.join(carpeta, "carrusel.html"), "w", encoding="utf-8").write(doc)
     pngs = []
     with sync_playwright() as p:
-        nav = p.chromium.launch()
+        nav = _navegador(p)
         pg = nav.new_page(viewport={"width": W, "height": H})
         pg.set_content(doc, wait_until="load")
         pg.evaluate("document.fonts.ready")

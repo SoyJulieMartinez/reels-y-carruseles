@@ -57,9 +57,9 @@ def revisar(video, salida, puntos=None, fps=30):
     dur = float(info["format"]["duration"])
     if puntos is None:
         auto = video + ".puntos.json"
-        puntos = json.load(open(auto)) if os.path.exists(auto) else []
+        puntos = json.load(open(auto, encoding="utf-8")) if os.path.exists(auto) else []
     elif isinstance(puntos, str):
-        puntos = json.load(open(puntos))
+        puntos = json.load(open(puntos, encoding="utf-8"))
     puntos = sorted({round(p, 3) for p in puntos if 0 < p < dur})
     os.makedirs(os.path.join(salida, "clips"))
     paso = 1 / fps
@@ -93,7 +93,7 @@ def revisar(video, salida, puntos=None, fps=30):
         "controles": [{"control": c, "estado": "pendiente", "evidencia": "", "correccion": ""} for c in CONTROLES],
         "nota": "Esto es evidencia, no aprobación. Completar cada control con aprobado / falló / pendiente.",
     }
-    json.dump(informe, open(os.path.join(salida, "informe.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(informe, open(os.path.join(salida, "informe.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"Revisión lista en {salida}: hoja.jpg, {len(clips)} clips, informe.json")
     return informe
 

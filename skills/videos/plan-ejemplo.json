@@ -1,0 +1,13 @@
+{
+  "video": "../../originales/video.mp4",
+  "salida": "video-v1.mp4",
+  "marca": {
+    "claro": "#ffffff", "oscuro": "#1f2623", "acento": "#2f6b57", "resalte": "#c9d8cf",
+    "titulo": { "letra": "Fraunces", "peso": 400, "cursiva": true },
+    "texto": { "letra": "Figtree", "peso": 700 }
+  },
+  "portada": { "texto": "El título que\nse lee en el feed", "hasta": 3.0, "y": 300 },
+  "subtitulos": { "palabras": "palabras.json", "por_vez": 3, "y": 1330 },
+  "textos": [{ "de": 5.0, "a": 7.0, "texto": "una idea fuerte", "y": 420, "caja": true }],
+  "acercamientos": [[0, 1], [3.0, 1.15], [6.0, 1]]
+}

@@ -82,7 +82,7 @@ def crear(salida, nombre, usuario, colores, sans="Poppins", acento="Cormorant Ga
     m = {"nombre": nombre, "usuario": usuario, "colores": colores,
          "tipografias": {"sans": sans, "acento": acento},
          "subtitulos": subtitulos or {"palabras": 3, "tamano": 104, "y": 1250, "mayusculas": False, "resaltar_activa": True}}
-    json.dump(m, open(salida, "w"), ensure_ascii=False, indent=2)
+    json.dump(m, open(salida, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return salida
 
 
@@ -90,7 +90,7 @@ def muestra(marca, salida):
     """Imagen chica con la paleta y las tipografías, para que la persona confirme."""
     from PIL import Image, ImageDraw, ImageFont
     from . import fuentes
-    m = json.load(open(marca)) if isinstance(marca, str) else marca
+    m = json.load(open(marca, encoding="utf-8")) if isinstance(marca, str) else marca
     W, H = 1080, 640
     im = Image.new("RGB", (W, H), m["colores"]["claro"])
     d = ImageDraw.Draw(im)

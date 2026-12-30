@@ -1,0 +1,7 @@
+{
+  "name": "soyjuliemartinez",
+  "owner": { "name": "Julie Martínez", "url": "https://soyjuliemartinez.com" },
+  "plugins": [
+    { "name": "contenido-con-ia", "source": "./", "description": "Empezar un cliente, carruseles, videos y banco de fotos, con la marca de cada negocio." }
+  ]
+}

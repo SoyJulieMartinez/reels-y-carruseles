@@ -51,6 +51,11 @@ def cortes_de_camara(src, umbral=0.25):
     return [float(x) for x in re.findall(r"pts_time:([0-9.]+)", out)]
 
 
+def _ruta_filtro(p):
+    """Ruta segura adentro de un filtro de ffmpeg (los dos puntos de C: en Windows, espacios y comas)."""
+    return "'" + os.path.abspath(p).replace("\\", "/").replace(":", "\\:").replace("'", "'\\\\\\''") + "'"
+
+
 class Reel:
     def __init__(self, src, marca, carpeta=None, fin=None, cortes=None, sonidos="auto", paleta=None):
         """sonidos: "auto" (realistas con earshot si está instalado, si no sintetizados) o "sintetizados".
@@ -58,7 +63,7 @@ class Reel:
         self.src = src
         self.paleta = paleta
         self.sonidos_modo = sonidos
-        self.m = json.load(open(marca)) if isinstance(marca, str) else marca
+        self.m = json.load(open(marca, encoding="utf-8")) if isinstance(marca, str) else marca
         self.c = {k: v.lstrip("#") for k, v in self.m["colores"].items()}
         self.dir = carpeta or os.path.splitext(src)[0] + "_kit"
         os.makedirs(self.dir, exist_ok=True)
@@ -264,7 +269,7 @@ class Reel:
         cfg = self.m.get("subtitulos", {})
         y = y or cfg.get("y", 1250); tam = tam or cfg.get("tamano", 110)
         maxp = cfg.get("palabras", 3); mayus = cfg.get("mayusculas", False); activa = cfg.get("resaltar_activa", True)
-        words = json.load(open(palabras_json))
+        words = json.load(open(palabras_json, encoding="utf-8"))
         for i, v in (corregir or {}).items():
             words[int(i)]["text"] = v
         mantener = set(mantener)
@@ -317,7 +322,7 @@ class Reel:
         cfg = self.m.get("subtitulos", {})
         y = y or cfg.get("y", 1250); tam = tam or int(cfg.get("tamano", 110) * 0.7)
         tg = int(tam * 2.3)
-        words = json.load(open(palabras_json))
+        words = json.load(open(palabras_json, encoding="utf-8"))
         for i, v in (corregir or {}).items():
             words[int(i)]["text"] = v
         mantener = set(mantener); cl = {c.lower() for c in clave}
@@ -476,7 +481,7 @@ Style: T,{fs},60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
         p = os.path.join(self.dir, "textos.ass")
-        open(p, "w").write(head + "\n".join(self.ev) + "\n")
+        open(p, "w", encoding="utf-8").write(head + "\n".join(self.ev) + "\n")
         return p
 
     def _base(self):
@@ -498,7 +503,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                             "-vf", f"{tone}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,format=yuv420p",
                             "-af", f"afade=t=in:d=0.012,afade=t=out:st={max(0, d-0.012):.3f}:d=0.012,aresample=48000",
                             "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-c:a", "pcm_s16le", seg], check=True)
-        lista = os.path.join(self.dir, f"tramos_{firma}.txt"); open(lista, "w").write("\n".join(partes) + "\n")
+        lista = os.path.join(self.dir, f"tramos_{firma}.txt"); open(lista, "w", encoding="utf-8").write("\n".join(partes) + "\n")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", out], check=True)
         return out
 
@@ -508,7 +513,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         for t in tiempos:
             tr = self.R(t); p = os.path.join(self.dir, "_p.png")
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(tr), "-i", base, "-frames:v", "1", "-vf",
-                            f"setpts=PTS+{tr}/TB,ass={ass}:fontsdir={fuentes.CACHE},scale=360:-1", p], check=True)
+                            f"setpts=PTS+{tr}/TB,ass={_ruta_filtro(ass)}:fontsdir={_ruta_filtro(fuentes.CACHE)},scale=360:-1", p], check=True)
             ims.append(Image.open(p).convert("RGB"))
         return _hoja(ims, salida or os.path.join(self.dir, "prueba.jpg"))
 
@@ -538,7 +543,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             from .transiciones import filtros
             tf, ti, last = filtros(self.transiciones, last, ins.count("-i"), W, H, self.R)
             fc += tf; ins += ti
-        fc.append(f"[{last}]ass={ass}:fontsdir={fuentes.CACHE},format=yuv420p[vo]")
+        fc.append(f"[{last}]ass={_ruta_filtro(ass)}:fontsdir={_ruta_filtro(fuentes.CACHE)},format=yuv420p[vo]")
         if self.sonidos:
             fc.append(f"[0:a]{voz}[v];[1:a]volume=1[s];[v][s]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[ao]")
         else:
@@ -546,7 +551,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vo]", "-map", "[ao]",
                         "-t", f"{dur:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-c:a", "aac", "-b:a", "192k",
                         "-movflags", "+faststart", salida], check=True)
-        json.dump(self.puntos_de_revision(), open(salida + ".puntos.json", "w"))
+        json.dump(self.puntos_de_revision(), open(salida + ".puntos.json", "w", encoding="utf-8"))
         return salida
 
     def puntos_de_revision(self):

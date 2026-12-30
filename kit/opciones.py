@@ -61,7 +61,7 @@ def opciones_reel(video, marca, apoyo, protagonista, salida, hasta=3.6):
 
 def opciones_carrusel(marca, carrusel, salida):
     from .carrusel import render
-    carrusel = json.load(open(carrusel)) if isinstance(carrusel, str) else carrusel
+    carrusel = json.load(open(carrusel, encoding="utf-8")) if isinstance(carrusel, str) else carrusel
     base = copy.deepcopy(carrusel["placas"][:2])
     variantes = {
         "A · Luminosa": ["claro", "blanco"],

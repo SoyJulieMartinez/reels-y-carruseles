@@ -8,6 +8,9 @@ Si la descarga del modelo desde HuggingFace está bloqueada, lo baja desde npm
 import glob, hashlib, json, os, subprocess, sys, tarfile, tempfile, wave
 import numpy as np
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 MODELO = os.path.expanduser("~/.cache/kit-whisper-small")
 
 
@@ -45,22 +48,23 @@ def cargar_modelo():
 def transcribir(video, salida, idioma="es"):
     wav = salida + ".wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-ac", "1", "-ar", "16000", wav], check=True)
-    w = wave.open(wav)
-    audio = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+    with wave.open(wav) as w:
+        audio = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
     segs, _ = cargar_modelo().transcribe(audio, language=idioma, word_timestamps=True, vad_filter=False, beam_size=5)
     palabras = []
     for s in segs:
         print(f"[{s.start:6.2f}-{s.end:6.2f}] {s.text}", flush=True)
         for x in s.words:
             palabras.append({"text": x.word.strip(), "start": round(x.start, 3), "end": round(x.end, 3)})
-    json.dump(palabras, open(salida, "w"), ensure_ascii=False, indent=1)
+    with open(salida, "w", encoding="utf-8") as f:
+        json.dump(palabras, f, ensure_ascii=False, indent=1)
     os.remove(wav)
     return palabras
 
 
 def listar(palabras_json):
     """Imprime índice:palabra(inicio) para poder corregir con {índice: 'texto'}."""
-    w = json.load(open(palabras_json))
+    w = json.load(open(palabras_json, encoding="utf-8"))
     print(" ".join(f"{i}:{x['text']}({x['start']:.2f})" for i, x in enumerate(w)))
 
 

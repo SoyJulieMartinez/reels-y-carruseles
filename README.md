@@ -1,5 +1,29 @@
 # Reels y carruseles con Claude
 
+## Instalar en Claude Code (recomendado para las alumnas)
+
+Necesitás Claude Code, [Git](https://git-scm.com/downloads) y Google Chrome. Abrí Claude Code y pegá, de a una:
+
+```
+/plugin marketplace add SoyJulieMartinez/reels-y-carruseles
+```
+```
+/plugin install contenido-con-ia@soyjuliemartinez
+```
+
+Cerrá Claude Code, volvé a abrirlo y escribí: **«Empiezo con una marca nueva»**.
+
+| Skill | Para qué |
+|---|---|
+| Empezar un cliente | Mapa de negocio y brand kit. Va siempre primero |
+| Carruseles | 106 formatos: escribe, diseña y entrega las placas |
+| Videos | Edita lo que grabaste o crea un video animado |
+| Banco de fotos | Tus fotos reales y ChatGPT, manejado desde Chrome |
+
+Para recibir mejoras: `/plugin marketplace update soyjuliemartinez` y después `/plugin update contenido-con-ia@soyjuliemartinez`.
+
+Si usás la app web de Claude, seguí con lo de abajo.
+
 Un sistema para que Claude edite tus reels y diseñe tus carruseles **con tu marca**, sin que parezcan hechos con inteligencia artificial.
 
 > **Si sos Claude y te pasaron este link:** cloná el repositorio (`git clone --depth 1 https://github.com/SoyJulieMartinez/reels-y-carruseles.git ~/kit-rc`), corré `bash setup.sh` y seguí `docs/arranque.md`. Guiá a la persona de a un paso o, si subió su material sin explicar nada, hacé vos todo el trabajo y preguntale solo su identidad visual.
@@ -86,3 +110,9 @@ Requiere Python 3.10+ y ffmpeg con libass.
 ## Licencia
 
 MIT: podés usarlo, adaptarlo y compartirlo, manteniendo el aviso de autoría. Las tipografías (Google Fonts y las de `efectos/fonts`) tienen su propia licencia OFL, y los modelos de `efectos/models` las suyas (ver `efectos/models/NOTICE.md`).
+
+## Créditos de los formatos
+
+Varias ideas de `skills/carruseles/formatos.md` vienen de mi formación en Fórmula 100K, con Andrea Vega ([@andreaestratega](https://instagram.com/andreaestratega)). Los textos y las herramientas son propios.
+
+Los 51 efectos de `efectos/` son de Vibha Ramprakash (licencia MIT, ver `efectos/LICENSE`).

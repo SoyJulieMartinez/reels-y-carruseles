@@ -10,11 +10,15 @@ Este repositorio tiene **reglas** (en `docs/`) y un **motor** (en `kit/`) que ya
 ## 0. Preparar (una vez por chat)
 
 ```bash
-git clone --depth 1 https://github.com/USUARIO/reels-y-carruseles.git ~/kit-rc 2>/dev/null || (cd ~/kit-rc && git pull -q)
+git clone --depth 1 https://github.com/SoyJulieMartinez/reels-y-carruseles.git ~/kit-rc 2>/dev/null || (cd ~/kit-rc && git pull -q)
 cd ~/kit-rc && bash setup.sh
 ```
 
 Avisá en una línea que estás preparando las herramientas (tarda unos minutos la primera vez).
+
+**En una computadora con Windows o Mac (Claude Code):** no hace falta `setup.sh`. Instalá `uv` y ffmpeg con permiso de la persona y seguí `docs/en-tu-computadora.md`.
+
+**La marca va primero:** si todavía no tiene mapa de negocio y brand kit, empezá por `skills/empezar-un-cliente/SKILL.md`.
 
 ## Si la persona llegó sin leer nada
 
@@ -28,6 +32,10 @@ Leé `docs/trabajo-agentico.md`: orquestador con **director, operador y revisor*
 
 | Pedido | Leer | Motor |
 |---|---|---|
+| Marca nueva o cliente nuevo | `skills/empezar-un-cliente/SKILL.md` | — |
+| Elegir un formato de carrusel, o que le escribas el contenido | `skills/carruseles/SKILL.md` + `formatos.md` (106 formatos) | HTML libre |
+| Video animado, sin mostrar la cara | `skills/videos/SKILL.md`, paso 5 | `skills/videos/animar.py` |
+| Banco de fotos con ChatGPT | `skills/banco-de-fotos/SKILL.md` | Chrome |
 | Editar un reel | `docs/reels.md` | `kit/reel.py` (ver `docs/motor.md`) |
 | Diseñar un carrusel con su texto | `docs/carruseles.md` | `kit/carrusel.py` |
 | Animaciones complejas, mirar referencias en archivo | `docs/herramientas-extra.md` (instalar con `bash setup.sh --todo`) | HyperFrames, skills-edicion, Watch |
